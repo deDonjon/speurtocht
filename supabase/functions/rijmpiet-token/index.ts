@@ -40,7 +40,7 @@ en geen speler die een woord ervan gelooft.
 Dus hier is iets waarmee je het uit kunt leggen,
 dan hoef je het niet nóg tien keer te zeggen.
 Pak het maar uit en zet ze op hun plek.
-De groeten van de Sint, en van zijn Rijmpiet, die gek.`;
+De Sint en zijn Rijmpiet vinden jou te gek!`;
 
 async function sha(t: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
