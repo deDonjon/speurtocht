@@ -11,7 +11,7 @@
 <title>Inkomend gesprek</title>
 <style>
 /* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
-   versie: v=9 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+   versie: v=10 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
 :root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -111,6 +111,24 @@ body.hold #signal{display:none}
 @keyframes val{to{transform:translateY(110vh) rotate(540deg)}}
 @media (max-height:760px){#call .avatar{display:none}.signal{aspect-ratio:auto;padding:14px;gap:6px}.sico{font-size:54px}.keys{gap:14px 26px}.key .c{width:66px;height:66px}.hang{margin-top:18px}}
 @media (max-height:640px){.sico{font-size:44px}.stx small{display:none}}
+.key.fun.wiggle .c{animation:wig .5s}
+@keyframes wig{0%,100%{transform:none}25%{transform:rotate(-18deg) scale(1.1)}50%{transform:rotate(14deg) scale(1.1)}75%{transform:rotate(-8deg)}}
+.toast{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 130px);transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:20;
+  width:min(320px,86%);padding:14px 16px;border-radius:18px;background:rgba(40,40,44,.96);box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:16px;line-height:1.3;text-align:center;transition:opacity .25s,transform .25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast b{display:block;font-size:28px;margin-bottom:4px}
+.sheet{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .25s}
+.sheet.on{opacity:1;pointer-events:auto}
+.sheet-card{width:100%;max-height:78%;overflow-y:auto;background:#1c1c1e;border-radius:22px 22px 0 0;padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateY(40px);transition:transform .25s}
+.sheet.on .sheet-card{transform:none}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;padding:8px 18px}
+.sheet-head b{font-size:22px}.sheet-head button{background:none;border:0;color:#0a84ff;font:600 17px inherit}
+.sheet-search{margin:4px 16px 8px;padding:9px 12px;border-radius:10px;background:rgba(118,118,128,.24);color:rgba(235,235,245,.6);font-size:16px}
+#clist{list-style:none;margin:0;padding:0}
+#clist li{display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid rgba(255,255,255,.06)}
+#clist li:active{background:rgba(255,255,255,.06)}
+#clist .av{width:42px;height:42px;border-radius:50%;background:linear-gradient(180deg,#8e8e93,#636366);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+#clist .nm{flex:1}#clist .nm b{display:block;font-size:17px;font-weight:600}#clist .nm span{font-size:14px;color:rgba(235,235,245,.6)}
 .diag{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);text-align:center;font:10px ui-monospace,Menlo,monospace;color:rgba(255,255,255,.4);display:none;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .diag.on{display:block}
 /* einde, kraakt, voicemail */
@@ -189,15 +207,23 @@ body.hold #signal{display:none}
     </div>
     <div class="spacer"></div>
     <div class="keys">
-      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 11h-1.7c0 .7-.2 1.4-.4 2l1.2 1.2c.6-.9.9-2 .9-3.2zM15 11.2V5c0-1.7-1.3-3-3-3S9 3.3 9 5v.2l6 6zM4.3 3 3 4.3l6 6V11c0 1.7 1.3 3 3 3 .2 0 .4 0 .7-.1l1.7 1.7c-.7.3-1.5.5-2.4.5-2.8 0-5.3-2.1-5.3-5.1H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c.9-.1 1.8-.5 2.5-.9l4.2 4.2 1.3-1.3L4.3 3z"/></svg></span>dempen</button>
+      <button class="key fun" id="kMute"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 11h-1.7c0 .7-.2 1.4-.4 2l1.2 1.2c.6-.9.9-2 .9-3.2zM15 11.2V5c0-1.7-1.3-3-3-3S9 3.3 9 5v.2l6 6zM4.3 3 3 4.3l6 6V11c0 1.7 1.3 3 3 3 .2 0 .4 0 .7-.1l1.7 1.7c-.7.3-1.5.5-2.4.5-2.8 0-5.3-2.1-5.3-5.1H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c.9-.1 1.8-.5 2.5-.9l4.2 4.2 1.3-1.3L4.3 3z"/></svg></span>dempen</button>
       <button class="key" id="rep" disabled aria-label="Herhaal de laatste vraag"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z"/></svg></span>herhaal</button>
       <button class="key on" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4zM14 3.2v2.1c2.9.9 5 3.6 5 6.7s-2.1 5.8-5 6.7v2.1c4-.9 7-4.5 7-8.8s-3-7.9-7-8.8z"/></svg></span>luidspreker</button>
-      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></span>voeg toe</button>
+      <button class="key fun" id="kAdd"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></span>voeg toe</button>
       <button class="key" id="mode" aria-label="Rumoerig? Houd vast en praat"><span class="c"><svg viewBox="0 0 24 24"><path d="M21 7c-.8 0-1.5.7-1.5 1.5V12h-1V4.5C18.5 3.7 17.8 3 17 3s-1.5.7-1.5 1.5V11h-1V3.5C14.5 2.7 13.8 2 13 2s-1.5.7-1.5 1.5V11h-1V5.5C10.5 4.7 9.8 4 9 4s-1.5.7-1.5 1.5V15l-2.2-2.2c-.6-.6-1.5-.6-2.1 0s-.6 1.5 0 2.1l5.4 5.6C9.6 21.5 11 22 12.4 22H15c3.3 0 6-2.7 6-6V8.5C22.5 7.7 21.8 7 21 7z"/></svg></span>houd vast</button>
-      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 12c2.2 0 4-1.8 4-4s-1.8-4-4-4-4 1.8-4 4 1.8 4 4 4zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg></span>contacten</button>
+      <button class="key fun" id="kContacts"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 12c2.2 0 4-1.8 4-4s-1.8-4-4-4-4 1.8-4 4 1.8 4 4 4zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg></span>contacten</button>
     </div>
     <button class="cbtn red hang" id="hangup" aria-label="Ophangen"><span class="c"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span></button>
     <div class="diag" id="diag"></div>
+    <div class="toast" id="toast"></div>
+    <div class="sheet" id="sheet" aria-hidden="true">
+      <div class="sheet-card">
+        <div class="sheet-head"><b>Contacten</b><button id="sheetClose">Klaar</button></div>
+        <div class="sheet-search">🔍 Zoek in het grote boek</div>
+        <ul id="clist"></ul>
+      </div>
+    </div>
   </section>
 
   <!-- 3. gesprek beëindigd -->
@@ -237,7 +263,7 @@ body.hold #signal{display:none}
 <script>
 (() => {
   'use strict';
-  const V = 9; // ?v= van deze pagina; ophogen bij elke wijziging
+  const V = 10; // ?v= van deze pagina; ophogen bij elke wijziging
   const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
   const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
@@ -620,6 +646,32 @@ body.hold #signal{display:none}
     $('timer').textContent = 'verbinden…';
     actx(); ringAgain('');
   });
+
+  // ---------------------------------------------------------------- grapjes op de knoppen dempen, voeg toe en contacten (alleen beeld:
+  // geen geluid tijdens het gesprek, want dat komt in de microfoon)
+  let toastT = 0;
+  function toast(icon, txt) { const t = $('toast'); t.innerHTML = '<b>' + icon + '</b>' + txt; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+  function wiggle(el) { el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); }
+  const MUTE = [['🤫', 'Dempen? Een Rijmpiet is nooit stil!'], ['🎺', 'Deze knop is door de Sint uitgezet. Hij wil alles horen.'], ['🙉', 'Dempen lukt niet: er zit een pepernoot in de knop.']];
+  const ADD = [['🍪', 'Er past niemand meer bij: de lijn zit vol pepernoten.'], ['🐴', 'Ozosnel wilde ook meebellen, maar paarden hebben geen duimen.'], ['📦', 'Meer bellers? Dan moet ik eerst de pakjes van de lijn halen.']];
+  let mi = 0, ai = 0;
+  $('kMute').addEventListener('click', () => { wiggle($('kMute')); const [i, t] = MUTE[mi++ % MUTE.length]; toast(i, t); rain(10); });
+  $('kAdd').addEventListener('click', () => { wiggle($('kAdd')); const [i, t] = ADD[ai++ % ADD.length]; toast(i, t); });
+  const CONTACTS = [
+    ['📕', 'Sinterklaas', 'in gesprek', 'Sinterklaas zit in een overleg met Ozosnel over de route. Probeer het na 5 december nog eens.'],
+    ['🐴', 'Ozosnel', 'op het dak', 'Ozosnel neemt niet op: hij staat op het dak en heeft geen zakken.'],
+    ['📜', 'Rijmpiet', 'nu aan de lijn', 'Die heb je al aan de lijn! Ik ben het zelf.'],
+    ['🎩', 'Hoofdpiet', 'telt pepernoten', 'De Hoofdpiet is bij pepernoot 1.000.000 en wil niet gestoord worden.'],
+    ['📦', 'Pakjespiet', 'pakt in', 'De Pakjespiet zit klem in een doos plakband. Hij belt je terug.'],
+    ['🗺️', 'Wegwijspiet', 'op het dak verdwaald', 'De Wegwijspiet zoekt de schoorsteen nog. Hij heeft de kaart ondersteboven.'],
+    ['🍫', 'Chocoladeletterpiet', 'proeft', 'Niet storen: hij controleert of alle letters lekker zijn. Bij de L is hij al.'],
+    ['⛵', 'Stoomboot', 'ligt in de haven', 'Toet toet! De stoomboot ligt aan de kade en tankt stoom.'],
+  ];
+  $('clist').innerHTML = CONTACTS.map((c, i) => `<li data-i="${i}"><span class="av">${c[0]}</span><span class="nm"><b>${c[1]}</b><span>${c[2]}</span></span></li>`).join('');
+  $('kContacts').addEventListener('click', () => { wiggle($('kContacts')); $('sheet').classList.add('on'); });
+  $('sheetClose').addEventListener('click', e => { e.stopPropagation(); $('sheet').classList.remove('on'); });
+  $('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').classList.remove('on'); });
+  $('clist').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; const c = CONTACTS[+li.dataset.i]; $('sheet').classList.remove('on'); toast(c[0], c[3]); });
 
   // ---------------------------------------------------------------- diagnoseregel: drie keer tikken op de gesprekstijd (les 4)
   const diagState = { status: '-', mode: '-', mic: '-', err: '' };
