@@ -11,7 +11,7 @@
 <title>Inkomend gesprek</title>
 <style>
 /* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
-   versie: v=1 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+   versie: v=2 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
 :root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -142,7 +142,7 @@ body{display:flex;justify-content:center}
 <script>
 (() => {
   'use strict';
-  const V = 1; // ?v= van deze pagina; ophogen bij elke wijziging
+  const V = 2; // ?v= van deze pagina; ophogen bij elke wijziging
   const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
   const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
@@ -151,6 +151,7 @@ body{display:flex;justify-content:center}
   const CHECK_MS = 5000;     // microfoon + geluid moeten binnen 5 s in orde zijn, anders "lijn kraakt"
   const CONNECT_MS = 10000;  // verbinding met de rijmkamer binnen 10 s, anders voicemail
   const KEY = new URLSearchParams(location.search).get('k') || '';
+  const SFEER = new URLSearchParams(location.search).get('stil') !== '1'; // denkgeluidje (papiergeritsel); &stil=1 = uit
 
   const $ = id => document.getElementById(id);
   const show = id => { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === id); };
@@ -181,6 +182,25 @@ body{display:flex;justify-content:center}
   function ringOnce() { for (let i = 0; i < 2; i++) for (let j = 0; j < 10; j++) tone([j % 2 ? 1300 : 1100], 0.05, 0.16, i * 0.75 + j * 0.05); }
   function startRing() { stopRing(); audioSession('playback'); ringOnce(); ringTimer = setInterval(ringOnce, 2600); try { navigator.vibrate?.([400, 200, 400]); } catch {} }
   function stopRing() { clearInterval(ringTimer); ringTimer = 0; }
+
+  // Denkgeluidje: zodra Luc uitgepraat is, gaat de microfoon dicht en hoor je de Rijmpiet in zijn papieren rommelen
+  // tot hij begint te praten. Alleen in dat gat, nooit terwijl de microfoon open staat (geen echo, geen valse beurt).
+  let rustleI = 0, rustleT = 0;
+  function rustleBurst() {
+    const c = actx(); if (!c) return;
+    const n = Math.floor(c.sampleRate * 0.35), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) { const env = Math.sin(Math.PI * i / n) ** 2 * (0.6 + 0.4 * Math.random()); d[i] = (Math.random() * 2 - 1) * env * (Math.random() < 0.15 ? 1 : 0.35); }
+    const src = c.createBufferSource(); src.buffer = b;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2500 + Math.random() * 2500; f.Q.value = 0.8;
+    const g = c.createGain(); g.gain.value = 0.22;
+    src.connect(f).connect(g).connect(c.destination); src.start();
+  }
+  function startThink() {
+    if (!SFEER || rustleI) return;
+    rustleBurst(); rustleI = setInterval(() => { if (Math.random() < 0.75) rustleBurst(); }, 420);
+    clearTimeout(rustleT); rustleT = setTimeout(stopThink, 9000);
+  }
+  function stopThink() { clearInterval(rustleI); rustleI = 0; clearTimeout(rustleT); }
 
   // Elke aanraking: geluid wakker maken; tijdens het bellen de beltoon laten klinken; tijdens het gesprek het afspelen aanduwen.
   let ringing = true, touched = false;
@@ -218,6 +238,7 @@ body{display:flex;justify-content:center}
 
   // ---------------------------------------------------------------- opnemen
   let conv = null, wakeLock = null, done = false, phase = 'ring', agentMode = 'listening', holdMode = false, holding = false;
+  let thinking = false, thinkT = 0;
   let startedAt = 0, timerI = 0, connectT = 0, firstAudio = false, saidBye = false, micStream = null;
 
   $('answer').addEventListener('click', answer);
@@ -260,6 +281,7 @@ body{display:flex;justify-content:center}
         onStatusChange: ({ status }) => { diagState.status = status; },
         onModeChange: ({ mode }) => onMode(mode),
         onMessage: ({ source, message }) => {
+          if (source === 'user' && message && agentMode !== 'speaking') { thinking = true; applyMic(); setSignal('talk', 'Rijmpiet schrijft…'); startThink(); clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000); }
           if ((source === 'ai' || source === 'agent') && /fijne pakjesavond/i.test(message || '')) saidBye = true;
         },
         onError: (m) => { log('fout', m); diagState.err = String(m).slice(0, 50); },
@@ -284,13 +306,17 @@ body{display:flex;justify-content:center}
   function onMode(mode) {
     agentMode = mode; diagState.mode = mode;
     if (phase !== 'call' || !conv) return;
-    if (mode === 'speaking') { firstAudio = true; setSignal('talk', 'Rijmpiet praat'); }
+    if (mode === 'speaking') { firstAudio = true; thinking = false; clearTimeout(thinkT); stopThink(); setSignal('talk', 'Rijmpiet praat'); }
+    else if (thinking) { // nog aan het denken: dicht laten, maar nooit langer dan 9 s
+      clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000);
+      applyMic(); return;
+    }
     else setSignal('listen', holdMode ? (holding ? 'Rijmpiet luistert…' : 'Houd vast en praat') : 'Rijmpiet luistert…');
     applyMic();
   }
   function applyMic() {
     if (!conv) return;
-    const open = agentMode !== 'speaking' && (!holdMode || holding);
+    const open = agentMode !== 'speaking' && !thinking && (!holdMode || holding);
     try { conv.setMicMuted(!open); } catch {}
     diagState.mic = open ? 'open' : 'dicht';
   }
@@ -326,7 +352,7 @@ body{display:flex;justify-content:center}
   }
   async function finish(why) {
     if (done) return; done = true; phase = 'end'; log('einde:', why);
-    clearInterval(timerI); clearTimeout(connectT);
+    clearInterval(timerI); clearTimeout(connectT); stopThink();
     const c = conv; conv = null; try { await c?.endSession(); } catch {}
     audioSession('playback');
     $('poem').textContent = gedicht || '';
@@ -336,7 +362,7 @@ body{display:flex;justify-content:center}
     try { await wakeLock?.release(); } catch {}
   }
   function crack(why) {
-    if (done) return; done = true; phase = 'crack'; log('lijn kraakt:', why); diagState.err = why;
+    if (done) return; done = true; phase = 'crack'; stopThink(); log('lijn kraakt:', why); diagState.err = why;
     clearInterval(timerI); clearTimeout(connectT);
     const c = conv; conv = null; try { c?.endSession(); } catch {}
     audioSession('playback'); show('crack');
@@ -344,7 +370,7 @@ body{display:flex;justify-content:center}
   }
   // Voicemail: laatste uitwijk als de verbinding met de rijmkamer zelf faalt.
   function voicemail(why) {
-    if (done) return; done = true; phase = 'vm'; log('voicemail:', why);
+    if (done) return; done = true; phase = 'vm'; stopThink(); log('voicemail:', why);
     clearInterval(timerI); clearTimeout(connectT);
     const c = conv; conv = null; try { c?.endSession(); } catch {}
     audioSession('playback'); show('vm');
