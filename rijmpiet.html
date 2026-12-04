@@ -11,7 +11,7 @@
 <title>Inkomend gesprek</title>
 <style>
 /* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
-   versie: v=4 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+   versie: v=5 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
 :root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -78,6 +78,25 @@ body{display:flex;justify-content:center}
 .key.on .c svg{fill:#111}
 .key.hold.down .c{background:var(--green)}
 .hang{margin-top:30px}
+.ctl{width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:18px}
+.ctlrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.chip{border:0;border-radius:999px;padding:11px 16px;font:600 15px inherit;color:#fff;background:rgba(255,255,255,.14)}
+.chip:disabled{opacity:.35}
+.chip:active{filter:brightness(.8)}
+.bigtalk{width:150px;height:150px;border-radius:50%;border:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font:700 17px/1.15 inherit;color:#fff;text-align:center;padding:14px;touch-action:none;-webkit-user-select:none;user-select:none;position:relative;transition:background .15s,transform .08s}
+.bigtalk .ic{font-size:40px;line-height:1}
+.bigtalk.wait{background:#3a3a3c;color:rgba(255,255,255,.6)}
+.bigtalk.go{background:var(--green);color:#04210d;animation:beat 1.1s ease-in-out infinite;box-shadow:0 0 34px rgba(48,209,88,.6)}
+.bigtalk.rec{background:var(--red);transform:scale(1.06);box-shadow:0 0 0 var(--ring,0px) rgba(255,69,58,.35)}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+body.hold .bigtalk{display:flex}
+body.hold .keys{display:none}
+body.hold #signal{display:none}
+.phone.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-12px) rotate(-1deg)}40%{transform:translateX(10px) rotate(1deg)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}
+.noot{position:absolute;top:-30px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c98a4b,#7a4a1f);pointer-events:none;z-index:9;animation:val linear forwards}
+@keyframes val{to{transform:translateY(110vh) rotate(540deg)}}
 .diag{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);text-align:center;font:10px ui-monospace,Menlo,monospace;color:rgba(255,255,255,.4);display:none;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .diag.on{display:block}
 /* einde, kraakt, voicemail */
@@ -151,6 +170,13 @@ body{display:flex;justify-content:center}
     <div class="name">Rijmpiet</div>
     <div class="timer" id="timer">verbinden…</div>
     <div class="signal" id="signal"><i></i><span id="signalTxt">Verbinden…</span></div>
+    <div class="ctl">
+      <button class="bigtalk wait" id="talk" aria-label="Houd vast en praat"><span class="ic">🎙️</span><span id="talkTxt">Wacht…</span></button>
+      <div class="ctlrow">
+        <button class="chip" id="rep" disabled>↻ Herhaal</button>
+        <button class="chip" id="mode">🤚 Rumoerig? Houd vast</button>
+      </div>
+    </div>
     <div class="spacer"></div>
     <div class="keys">
       <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 11h-1.7c0 .7-.2 1.4-.4 2l1.2 1.2c.6-.9.9-2 .9-3.2zM15 11.2V5c0-1.7-1.3-3-3-3S9 3.3 9 5v.2l6 6zM4.3 3 3 4.3l6 6V11c0 1.7 1.3 3 3 3 .2 0 .4 0 .7-.1l1.7 1.7c-.7.3-1.5.5-2.4.5-2.8 0-5.3-2.1-5.3-5.1H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c.9-.1 1.8-.5 2.5-.9l4.2 4.2 1.3-1.3L4.3 3z"/></svg></span>dempen</button>
@@ -158,7 +184,7 @@ body{display:flex;justify-content:center}
       <button class="key on" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4zM14 3.2v2.1c2.9.9 5 3.6 5 6.7s-2.1 5.8-5 6.7v2.1c4-.9 7-4.5 7-8.8s-3-7.9-7-8.8z"/></svg></span>luidspreker</button>
       <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></span>voeg toe</button>
       <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.6-.4-1-1-1H4c-.6 0-1 .4-1 1v10c0 .6.4 1 1 1h12c.6 0 1-.4 1-1v-3.5l4 4v-11l-4 4z"/></svg></span>FaceTime</button>
-      <button class="key hold" id="hold" aria-label="Houd vast om te praten"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z"/></svg></span><span id="holdLbl">houd vast</span></button>
+      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 12c2.2 0 4-1.8 4-4s-1.8-4-4-4-4 1.8-4 4 1.8 4 4 4zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg></span>contacten</button>
     </div>
     <button class="cbtn red hang" id="hangup" aria-label="Ophangen"><span class="c"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span></button>
     <div class="diag" id="diag"></div>
@@ -201,7 +227,7 @@ body{display:flex;justify-content:center}
 <script>
 (() => {
   'use strict';
-  const V = 4; // ?v= van deze pagina; ophogen bij elke wijziging
+  const V = 5; // ?v= van deze pagina; ophogen bij elke wijziging
   const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
   const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
@@ -210,6 +236,8 @@ body{display:flex;justify-content:center}
   const CHECK_MS = 5000;     // microfoon + geluid moeten binnen 5 s in orde zijn, anders "lijn kraakt"
   const CONNECT_MS = 10000;  // verbinding met de rijmkamer binnen 10 s, anders voicemail
   const KEY = new URLSearchParams(location.search).get('k') || '';
+  const VAST = new URLSearchParams(location.search).get('vast') === '1'; // &vast=1: meteen in de stand vasthouden-en-praten
+  const FX = n => SUPABASE_URL + '/storage/v1/object/public/monster/rijmpiet/fx/' + n + '.mp3?v=' + V;
   const SFEER = new URLSearchParams(location.search).get('stil') !== '1'; // denkgeluidje (papiergeritsel); &stil=1 = uit
 
   const $ = id => document.getElementById(id);
@@ -269,7 +297,7 @@ body{display:flex;justify-content:center}
     $('ldate').textContent = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }); };
   clock(); setInterval(clock, 10000);
   // tik op het vergrendelscherm: geluid vrij, telefoon gaat over
-  $('lock').addEventListener('click', () => { if (phase !== 'ring' || ringing) return; actx(); ringing = true; show('ring'); startRing(); });
+  $('lock').addEventListener('click', () => { if (phase !== 'ring' || ringing) return; actx(); ringAgain(''); });
 
   // ---------------------------------------------------------------- gedicht (voor het eindscherm) en sleutel vooraf controleren
   let gedicht = '';
@@ -292,21 +320,56 @@ body{display:flex;justify-content:center}
   }
   loadSdk().catch(() => {});
 
-  // ---------------------------------------------------------------- weigeren: na drie tellen belt hij opnieuw
-  $('decline').addEventListener('click', () => {
-    stopRing(); ringing = false; $('ring').style.visibility = 'hidden';
-    setTimeout(() => { $('ring').style.visibility = ''; ringing = true; $('ringHint').textContent = 'Rijmpiet belt opnieuw…'; startRing(); }, 3000);
+  // ---------------------------------------------------------------- grapjes: weigeren, niet opnemen, ophangen
+  // Ingesproken zinnetjes van de Rijmpiet (fx/*.mp3) + schudden en een regen van pepernoten. Daarna belt hij opnieuw.
+  const fxCache = {};
+  function playFx(n) {
+    audioSession('playback');
+    return new Promise(res => {
+      const a = fxCache[n] ||= Object.assign(new Audio(FX(n)), { preload: 'auto', playsInline: true });
+      const t = setTimeout(res, 12000); a.onended = () => { clearTimeout(t); res(); };
+      try { a.currentTime = 0; } catch {}
+      a.play().catch(() => { clearTimeout(t); setTimeout(res, 1500); });
+    });
+  }
+  ['geweigerd', 'gemist', 'opgehangen'].forEach(n => { try { fxCache[n] = Object.assign(new Audio(FX(n)), { preload: 'auto', playsInline: true }); } catch {} });
+  function rain(n = 34) {
+    const ph = document.querySelector('.phone'); ph.classList.remove('shake'); void ph.offsetWidth; ph.classList.add('shake');
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('i'); d.className = 'noot';
+      d.style.left = Math.random() * 100 + '%'; d.style.animationDuration = (1.4 + Math.random() * 1.6) + 's'; d.style.animationDelay = Math.random() * 0.8 + 's';
+      const sz = 12 + Math.random() * 12; d.style.width = d.style.height = sz + 'px';
+      ph.appendChild(d); setTimeout(() => d.remove(), 4000);
+    }
+  }
+  let missT = 0, missed = 0, busyFx = false;
+  function ringAgain(hint) { if (phase !== 'ring') return; ringing = true; $('ringHint').textContent = hint || ''; show('ring'); startRing(); armMissed(); }
+  function armMissed() { clearTimeout(missT); missT = setTimeout(async () => { // 25 s niet opgenomen
+    if (phase !== 'ring' || !ringing) return;
+    stopRing(); ringing = false; missed++; $('ringHint').textContent = 'Gemiste oproep';
+    rain(16); busyFx = true; await playFx('gemist'); busyFx = false;
+    ringAgain('Rijmpiet belt opnieuw…');
+  }, 25000); }
+  $('decline').addEventListener('click', async () => {
+    if (phase !== 'ring' || busyFx) return;
+    stopRing(); ringing = false; clearTimeout(missT); $('ringHint').textContent = 'Weggedrukt…';
+    rain(); busyFx = true; await playFx('geweigerd'); busyFx = false;
+    setTimeout(() => ringAgain('Rijmpiet belt opnieuw…'), 600);
   });
 
   // ---------------------------------------------------------------- opnemen
   let conv = null, wakeLock = null, done = false, phase = 'ring', agentMode = 'listening', holdMode = false, holding = false;
-  let thinking = false, thinkT = 0, ronde = 1;
+  let thinking = false, thinkT = 0, ronde = 1, pendingSig = '', repCount = 0, trouble = 0, noisyMs = 0, noiseI = 0, pressAt = 0;
   let startedAt = 0, timerI = 0, connectT = 0, firstAudio = false, saidBye = false, micStream = null;
 
   $('answer').addEventListener('click', answer);
   async function answer() {
     if (phase !== 'ring') return;
-    phase = 'check'; ringing = false; stopRing();
+    if (busyFx) return;
+    firstAudio = false;
+    phase = 'check'; ringing = false; stopRing(); clearTimeout(missT);
+    if (VAST && !holdMode) setHold(true, 'link');
+    else if (holdMode) pendingSig = '[VASTHOUDEN]'; // ook bij een volgend gesprek: meteen uitleggen
     actx();
     audioSession('auto'); // iPhone: microfoon + luidspreker (les 1; 'playback' weigert de microfoon)
     show('call'); setSignal('', 'Verbinden…');
@@ -346,6 +409,8 @@ body{display:flex;justify-content:center}
         onStatusChange: ({ status }) => { diagState.status = status; },
         onModeChange: ({ mode }) => onMode(mode),
         onMessage: ({ source, message }) => {
+          if (source === 'user' && message && !/^\[/.test(message)) { repCount = 0; noisyMs = 0; }
+          if ((source === 'ai' || source === 'agent') && /pepernoten op de hoorn|schrijf maar op/i.test(message || '')) { if (++trouble >= 2 && !holdMode) setHold(true, 'niet verstaan'); }
           if (source === 'user' && message && agentMode !== 'speaking') { thinking = true; applyMic(); setSignal('talk', 'Rijmpiet schrijft…'); startThink(); clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000); }
           if ((source === 'ai' || source === 'agent') && /fijne pakjesavond/i.test(message || '')) saidBye = true;
         },
@@ -360,6 +425,7 @@ body{display:flex;justify-content:center}
       kickPlayback(); setTimeout(kickPlayback, 800);
       setSignal('talk', 'Rijmpiet praat');
       requestAnimationFrame(diagLoop);
+      clearInterval(noiseI); noiseI = setInterval(noiseWatch, 250);
     } catch (e) {
       log('verbinden mislukt', e);
       if (/permission|notallowed|denied/i.test(String(e?.name) + String(e?.message))) return crack(String(e?.message || e));
@@ -369,15 +435,16 @@ body{display:flex;justify-content:center}
 
   // Beurtwissel: praat de Rijmpiet, dan staat de microfoon dicht. Luistert hij, dan open (of alleen bij vasthouden).
   function onMode(mode) {
-    agentMode = mode; diagState.mode = mode;
+    const was = agentMode; agentMode = mode; diagState.mode = mode;
     if (phase !== 'call' || !conv) return;
+    if (mode !== 'speaking' && !thinking && pendingSig && firstAudio) { const sg = pendingSig; pendingSig = ''; sendSig(sg); return; }
     if (mode === 'speaking') { firstAudio = true; thinking = false; clearTimeout(thinkT); stopThink(); setSignal('talk', 'Rijmpiet praat'); }
     else if (thinking) { // nog aan het denken: dicht laten, maar nooit langer dan 9 s
       clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000);
-      applyMic(); return;
+      applyMic(); updateTalk(); return;
     }
-    else setSignal('listen', holdMode ? (holding ? 'Rijmpiet luistert…' : 'Houd vast en praat') : 'Rijmpiet luistert…');
-    applyMic();
+    else setSignal('listen', 'Rijmpiet luistert…');
+    applyMic(); updateTalk();
   }
   function applyMic() {
     if (!conv) return;
@@ -385,7 +452,7 @@ body{display:flex;justify-content:center}
     try { conv.setMicMuted(!open); } catch {}
     diagState.mic = open ? 'open' : 'dicht';
   }
-  function setSignal(cls, txt) { const s = $('signal'); s.className = 'signal ' + cls; $('signalTxt').textContent = txt; }
+  function setSignal(cls, txt) { const s = $('signal'); s.className = 'signal ' + cls; $('signalTxt').textContent = txt; if (!holdMode) $('rep').disabled = cls !== 'listen'; }
 
   // iPhone (les 2): afspelen aanduwen bij verbinden en bij elke tik.
   function kickPlayback() {
@@ -398,15 +465,81 @@ body{display:flex;justify-content:center}
     $('timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   }
 
-  // ---------------------------------------------------------------- uitwijk: "houd vast" (microfoon alleen open bij indrukken)
-  const hold = $('hold');
-  hold.addEventListener('click', e => { if (!holdMode) { holdMode = true; hold.classList.add('on'); $('holdLbl').textContent = 'vasthouden'; onMode(agentMode); } });
-  hold.addEventListener('pointerdown', e => { if (!holdMode) return; holding = true; hold.classList.add('down'); try { hold.setPointerCapture(e.pointerId); } catch {} onMode(agentMode); });
-  const up = () => { if (!holding) return; setTimeout(() => { holding = false; hold.classList.remove('down'); onMode(agentMode); }, 450); };
-  hold.addEventListener('pointerup', up); hold.addEventListener('pointercancel', up);
+  // ---------------------------------------------------------------- seintjes naar de Rijmpiet (knoppen, geen antwoord van Luc)
+  function sendSig(sg) {
+    if (!conv) return;
+    thinking = true; applyMic(); setSignal('talk', 'Rijmpiet schrijft…'); startThink(); updateTalk();
+    clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000);
+    try { conv.sendUserMessage(sg); } catch (e) { log('seintje', e); }
+    log('seintje', sg);
+  }
+  function queueSig(sg) { pendingSig = sg; if (conv && phase === 'call' && firstAudio && agentMode !== 'speaking' && !thinking) { pendingSig = ''; sendSig(sg); } }
+
+  // ---------------------------------------------------------------- vasthouden en praten (uitwijk bij herrie)
+  const talk = $('talk');
+  function setHold(on, why) {
+    if (holdMode === on) return;
+    holdMode = on; holding = false; document.body.classList.toggle('hold', on);
+    $('mode').textContent = on ? '🗣️ Gewoon praten' : '🤚 Rumoerig? Houd vast';
+    log('vasthouden', on, why);
+    if (phase === 'call') { queueSig(on ? '[VASTHOUDEN]' : '[GEWOON]'); applyMic(); updateTalk(); }
+    else if (on) pendingSig = '[VASTHOUDEN]';
+  }
+  $('mode').addEventListener('click', () => setHold(!holdMode, 'knop'));
+  let talkState = '';
+  function updateTalk(flash) {
+    if (!holdMode) return;
+    let st, txt;
+    if (holding) { st = 'rec'; txt = 'Ik luister… laat los als je klaar bent'; }
+    else if (agentMode === 'speaking') { st = 'wait'; txt = 'Wacht… Rijmpiet praat'; }
+    else if (thinking) { st = 'wait'; txt = 'Rijmpiet schrijft…'; }
+    else { st = 'go'; txt = flash || 'Houd vast en praat'; }
+    if (st === 'go' && talkState !== 'go') tone([880], 0.12, 0.12); // piepje: jouw beurt
+    talkState = st; talk.className = 'bigtalk ' + st; $('talkTxt').textContent = txt;
+    $('rep').disabled = st !== 'go';
+  }
+  talk.addEventListener('pointerdown', e => {
+    if (!holdMode || talkState !== 'go') return;
+    holding = true; pressAt = performance.now(); try { talk.setPointerCapture(e.pointerId); } catch {}
+    applyMic(); updateTalk();
+  });
+  const release = () => {
+    if (!holding) return;
+    if (performance.now() - pressAt < 500) { holding = false; applyMic(); updateTalk('Langer vasthouden'); return; } // te kort: telt niet
+    setTimeout(() => { // nog even doorluisteren, anders valt het laatste woord weg
+      holding = false; thinking = true; applyMic(); setSignal('talk', 'Rijmpiet schrijft…'); startThink(); updateTalk();
+      clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000);
+    }, 400);
+  };
+  talk.addEventListener('pointerup', release); talk.addEventListener('pointercancel', release);
+  talk.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------------------------------------------------------------- herhaal: de Rijmpiet zegt zijn laatste vraag nog eens
+  $('rep').addEventListener('click', () => {
+    if (!conv || phase !== 'call' || agentMode === 'speaking' || thinking) return;
+    if (++repCount >= 2 && !holdMode) { repCount = 0; setHold(true, '2x herhaal'); return; } // twee keer niet verstaan: te rumoerig
+    sendSig('[HERHAAL]');
+  });
+
+  // ---------------------------------------------------------------- automatisch omschakelen bij aanhoudende herrie
+  function noiseWatch() {
+    if (!conv || phase !== 'call') return;
+    if (holdMode || agentMode === 'speaking' || thinking) { noisyMs = 0; return; }
+    let i = 0; try { i = conv.getInputVolume() || 0; } catch {}
+    noisyMs = i > 0.2 ? noisyMs + 250 : Math.max(0, noisyMs - 400);
+    if (noisyMs > 12000) { noisyMs = 0; setHold(true, 'herrie'); }
+  }
 
   // ---------------------------------------------------------------- einde
-  $('hangup').addEventListener('click', () => finish('jij hing op'));
+  $('hangup').addEventListener('click', async () => {
+    if (saidBye || phase !== 'call') return finish('jij hing op');
+    // ophangen midden in het gesprek: de Rijmpiet belt verontwaardigd terug (gesprek begint opnieuw)
+    phase = 'ring'; clearInterval(timerI); clearInterval(noiseI); stopThink(); thinking = false; pendingSig = holdMode ? '[VASTHOUDEN]' : '';
+    const c = conv; conv = null; try { await c?.endSession(); } catch {}
+    agentMode = 'listening'; $('timer').textContent = 'verbinden…';
+    show('ring'); $('ringHint').textContent = 'Opgehangen?!'; rain(); busyFx = true; await playFx('opgehangen'); busyFx = false;
+    ringAgain('Rijmpiet belt terug…');
+  });
   function onDisconnect(d) {
     log('verbinding dicht', d);
     if (phase === 'call' && !done) {
@@ -417,7 +550,7 @@ body{display:flex;justify-content:center}
   }
   async function finish(why) {
     if (done) return; done = true; phase = 'end'; log('einde:', why);
-    clearInterval(timerI); clearTimeout(connectT); stopThink();
+    clearInterval(timerI); clearInterval(noiseI); clearTimeout(connectT); stopThink();
     const c = conv; conv = null; try { await c?.endSession(); } catch {}
     audioSession('playback');
     $('poem').textContent = gedicht || '';
@@ -459,10 +592,10 @@ body{display:flex;justify-content:center}
   });
   $('callAgain').addEventListener('click', () => {
     try { vmAudio?.pause(); } catch {} $('vmAgain').classList.remove('playing');
-    ronde++; done = false; phase = 'ring'; ringing = true; saidBye = false; thinking = false; agentMode = 'listening';
-    holdMode = false; holding = false; hold.classList.remove('on', 'down'); $('holdLbl').textContent = 'houd vast';
-    $('timer').textContent = 'verbinden…'; $('ringHint').textContent = '';
-    actx(); show('ring'); startRing();
+    ronde++; done = false; phase = 'ring'; saidBye = false; thinking = false; agentMode = 'listening'; holding = false;
+    repCount = 0; trouble = 0; noisyMs = 0;
+    $('timer').textContent = 'verbinden…';
+    actx(); ringAgain('');
   });
 
   // ---------------------------------------------------------------- diagnoseregel: drie keer tikken op de gesprekstijd (les 4)
