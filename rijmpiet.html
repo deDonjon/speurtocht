@@ -11,7 +11,7 @@
 <title>Inkomend gesprek</title>
 <style>
 /* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
-   versie: v=7 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+   versie: v=8 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
 :root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -64,11 +64,21 @@ body{display:flex;justify-content:center}
 #call .timer{font-size:17px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums;padding:6px 14px}
 .signal{margin-top:34px;min-height:64px;display:flex;align-items:center;gap:10px;padding:14px 24px;border-radius:999px;font-size:20px;font-weight:600;
   background:rgba(255,255,255,.08);color:var(--muted);transition:background .2s,color .2s}
-.signal i{width:14px;height:14px;border-radius:50%;background:currentColor;flex:none}
+.signal{gap:12px;padding:12px 20px 12px 14px;min-width:260px;justify-content:space-between}
+.sico{font-size:30px;line-height:1;display:inline-block;width:40px;text-align:center}
+.stx{display:flex;flex-direction:column;flex:1;line-height:1.15}
+.stx small{font-size:13px;font-weight:500;opacity:.75;min-height:1em}
+.eq{display:flex;align-items:center;gap:3px;height:30px}
+.eq b{display:block;width:5px;height:30px;border-radius:3px;background:currentColor;transform:scaleY(.15);transition:transform .07s linear}
 .signal.talk{color:#ffd60a;background:rgba(255,214,10,.13)}
-.signal.talk i{animation:blink 1s steps(1) infinite}
+.signal.talk .sico{animation:bob .6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-4px) rotate(6deg)}}
+.signal.think{color:#f5c26b;background:rgba(245,194,107,.12)}
+.signal.think .sico{animation:write .35s ease-in-out infinite;transform-origin:20% 90%}
+@keyframes write{0%,100%{transform:rotate(-14deg) translateX(-3px)}50%{transform:rotate(8deg) translateX(4px)}}
+.signal.listen .sico{animation:ear 1.2s ease-in-out infinite}
+@keyframes ear{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 .signal.listen{color:#0b0b0f;background:var(--green);box-shadow:0 0 30px rgba(48,209,88,.55);font-size:22px}
-.signal.listen i{background:#0b0b0f;animation:blink .8s steps(1) infinite}
 @keyframes blink{0%,55%{opacity:1}56%,100%{opacity:.3}}
 .keys{display:grid;grid-template-columns:repeat(3,76px);gap:22px 30px;justify-content:center}
 .key{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--ink);background:none;border:0}
@@ -171,7 +181,7 @@ body.hold #signal{display:none}
 <path d="M0 100 q7.5 -5 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 V120 H0Z" fill="#175c99"/></svg></div>
     <div class="name">Rijmpiet</div>
     <div class="timer" id="timer">verbinden…</div>
-    <div class="signal" id="signal"><i></i><span id="signalTxt">Verbinden…</span></div>
+    <div class="signal" id="signal"><span class="sico" id="sico">📞</span><span class="stx"><span id="signalTxt">Verbinden…</span><small id="signalSub"></small></span><span class="eq" id="eq"><b></b><b></b><b></b><b></b><b></b></span></div>
     <div class="ctl">
       <button class="bigtalk wait" id="talk" aria-label="Houd vast en praat"><span class="ic">🎙️</span><span id="talkTxt">Wacht…</span></button>
     </div>
@@ -225,7 +235,7 @@ body.hold #signal{display:none}
 <script>
 (() => {
   'use strict';
-  const V = 7; // ?v= van deze pagina; ophogen bij elke wijziging
+  const V = 8; // ?v= van deze pagina; ophogen bij elke wijziging
   const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
   const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
@@ -409,7 +419,7 @@ body.hold #signal{display:none}
         onMessage: ({ source, message }) => {
           if (source === 'user' && message && !/^\[/.test(message)) { repCount = 0; noisyMs = 0; }
           if ((source === 'ai' || source === 'agent') && /pepernoten op de hoorn|schrijf maar op/i.test(message || '')) { if (++trouble >= 2 && !holdMode) setHold(true, 'niet verstaan'); }
-          if (source === 'user' && message && agentMode !== 'speaking') { thinking = true; applyMic(); setSignal('talk', 'Rijmpiet schrijft…'); startThink(); clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000); }
+          if (source === 'user' && message && agentMode !== 'speaking') { thinking = true; applyMic(); setSignal('think', 'Rijmpiet schrijft…'); startThink(); clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000); }
           if ((source === 'ai' || source === 'agent') && /fijne pakjesavond/i.test(message || '')) saidBye = true;
         },
         onError: (m) => { log('fout', m); diagState.err = String(m).slice(0, 50); },
@@ -458,7 +468,12 @@ body.hold #signal{display:none}
     try { conv.setMicMuted(!open); } catch {}
     diagState.mic = open ? 'open' : 'dicht';
   }
-  function setSignal(cls, txt) { const s = $('signal'); s.className = 'signal ' + cls; $('signalTxt').textContent = txt; if (!holdMode) $('rep').disabled = cls !== 'listen'; }
+  const SUBS = { talk: ['luister maar even…', 'hij leest voor…', 'ssst…'], listen: ['zeg het maar!', 'praat maar, Luc!', 'jouw beurt!'], think: ['even opschrijven…', 'met de ganzenveer…', 'waar is mijn papier…'] };
+  const ICO = { talk: '📜', listen: '👂', think: '🪶', '': '📞' };
+  let sigCls = '';
+  function setSignal(cls, txt) { const s = $('signal');
+    if (cls !== sigCls) { const l = SUBS[cls]; $('signalSub').textContent = l ? l[Math.floor(Math.random() * l.length)] : ''; $('sico').textContent = ICO[cls] ?? '📞'; }
+    sigCls = cls; s.className = 'signal ' + cls; $('signalTxt').textContent = txt; if (!holdMode) $('rep').disabled = cls !== 'listen'; }
 
   // iPhone (les 2): afspelen aanduwen bij verbinden en bij elke tik.
   function kickPlayback() {
@@ -474,7 +489,7 @@ body.hold #signal{display:none}
   // ---------------------------------------------------------------- seintjes naar de Rijmpiet (knoppen, geen antwoord van Luc)
   function sendSig(sg) {
     if (!conv) return;
-    thinking = true; applyMic(); setSignal('talk', 'Rijmpiet schrijft…'); startThink(); updateTalk();
+    thinking = true; applyMic(); setSignal('think', 'Rijmpiet schrijft…'); startThink(); updateTalk();
     clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000);
     try { conv.sendUserMessage(sg); } catch (e) { log('seintje', e); }
     log('seintje', sg);
@@ -513,7 +528,7 @@ body.hold #signal{display:none}
     if (!holding) return;
     if (performance.now() - pressAt < 500) { holding = false; applyMic(); updateTalk('Langer vasthouden'); return; } // te kort: telt niet
     setTimeout(() => { // nog even doorluisteren, anders valt het laatste woord weg
-      holding = false; thinking = true; applyMic(); setSignal('talk', 'Rijmpiet schrijft…'); startThink(); updateTalk();
+      holding = false; thinking = true; applyMic(); setSignal('think', 'Rijmpiet schrijft…'); startThink(); updateTalk();
       clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000);
     }, 400);
   };
@@ -608,8 +623,17 @@ body.hold #signal{display:none}
   const diagState = { status: '-', mode: '-', mic: '-', err: '' };
   let taps = [];
   $('timer').addEventListener('click', () => { const t = Date.now(); taps = taps.filter(x => t - x < 900); taps.push(t); if (taps.length >= 3) { $('diag').classList.toggle('on'); taps = []; } });
+  const eqBars = [...document.querySelectorAll('#eq b')];
+  let eqT = 0;
   function diagLoop() {
     if (!conv) return;
+    { // geluidsbalkjes: zijn stem als hij praat, jouw stem als hij luistert, gekriebel als hij schrijft
+      let o = 0, i = 0; try { o = conv.getOutputVolume() || 0; i = conv.getInputVolume() || 0; } catch {}
+      eqT += 0.25;
+      const lvl = sigCls === 'talk' ? Math.min(1, o * 2.2) : sigCls === 'listen' ? Math.min(1, i * 2.5) : sigCls === 'think' ? 0.25 + 0.2 * Math.sin(eqT * 3) : 0;
+      eqBars.forEach((b, k) => { const w = 0.55 + 0.45 * Math.sin(eqT * (1.3 + k * 0.37) + k); b.style.transform = 'scaleY(' + Math.max(0.12, lvl * w).toFixed(2) + ')'; });
+      if (holding) talk.style.boxShadow = '0 0 0 ' + Math.round(6 + i * 60) + 'px rgba(255,69,58,.28)'; else talk.style.boxShadow = '';
+    }
     if ($('diag').classList.contains('on')) {
       let o = 0, i = 0; try { o = conv.getOutputVolume() || 0; i = conv.getInputVolume() || 0; } catch {}
       $('diag').textContent = `v${V} · ${diagState.status} · ${diagState.mode} · mic ${diagState.mic} · piet ${o.toFixed(2)} · in ${i.toFixed(2)} · ${document.querySelectorAll('audio').length}🔈 · ${navigator.audioSession?.type || '-'} · ${ctx?.state || '-'}${holdMode ? ' · vasthouden' : ''}${diagState.err ? ' · ' + diagState.err : ''}`;
