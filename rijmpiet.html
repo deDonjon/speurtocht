@@ -11,7 +11,7 @@
 <title>Inkomend gesprek</title>
 <style>
 /* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
-   versie: v=3 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+   versie: v=4 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
 :root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -87,6 +87,11 @@ body{display:flex;justify-content:center}
 .small-msg{font-size:15px;color:var(--muted);text-align:center;margin-top:10px}
 .vm-bar{margin-top:30px;width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
 .vm-bar i{display:block;height:100%;width:0;background:var(--green)}
+.endbtns{width:100%;display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.pill{width:100%;border:0;border-radius:16px;padding:15px 16px;font:600 17px inherit;color:#fff;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;gap:10px}
+.pill.green{background:var(--green);color:#04210d}
+.pill:active{filter:brightness(.85)}
+.pill.playing{background:rgba(48,209,88,.25)}
 .retry{margin-top:26px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;padding:14px 26px;font:600 16px inherit}
 </style>
 </head>
@@ -164,6 +169,10 @@ body{display:flex;justify-content:center}
     <div class="name">Rijmpiet</div>
     <div class="sub" id="endSub">Rijmpiet heeft opgehangen</div>
     <div class="poem" id="poem"></div>
+    <div class="endbtns">
+      <button class="pill" id="vmAgain"><span>▶︎</span> Voicemail: het gedicht nog eens</button>
+      <button class="pill green" id="callAgain"><span>📞</span> Bel de Rijmpiet nog een keer</button>
+    </div>
   </section>
 
   <!-- 4. lijn kraakt (geluidscheck mislukt) -->
@@ -192,7 +201,7 @@ body{display:flex;justify-content:center}
 <script>
 (() => {
   'use strict';
-  const V = 3; // ?v= van deze pagina; ophogen bij elke wijziging
+  const V = 4; // ?v= van deze pagina; ophogen bij elke wijziging
   const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
   const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
@@ -291,7 +300,7 @@ body{display:flex;justify-content:center}
 
   // ---------------------------------------------------------------- opnemen
   let conv = null, wakeLock = null, done = false, phase = 'ring', agentMode = 'listening', holdMode = false, holding = false;
-  let thinking = false, thinkT = 0;
+  let thinking = false, thinkT = 0, ronde = 1;
   let startedAt = 0, timerI = 0, connectT = 0, firstAudio = false, saidBye = false, micStream = null;
 
   $('answer').addEventListener('click', answer);
@@ -329,6 +338,9 @@ body{display:flex;justify-content:center}
       conv = await El.Conversation.startSession({
         conversationToken: tok.token,
         connectionType: 'webrtc',
+        dynamicVariables: { ronde: String(ronde), opening: ronde === 1
+          ? 'Ja, ja, hallo! Met de Rijmpiet, rijmkamer van de Sint. Met wie spreek ik?'
+          : 'Hallo, met de Rijmpiet weer! Ik heb nog heel even tijd voordat de Sint vertrekt. Met wie spreek ik nu?' },
         useWakeLock: true,
         onConnect: () => { log('verbonden'); },
         onStatusChange: ({ status }) => { diagState.status = status; },
@@ -410,6 +422,7 @@ body{display:flex;justify-content:center}
     audioSession('playback');
     $('poem').textContent = gedicht || '';
     $('poem').hidden = !gedicht;
+    $('endSub').textContent = 'Rijmpiet heeft opgehangen';
     show('end'); document.title = 'Rijmpiet';
     tone([480, 620], 0.18, 0.12); tone([480, 620], 0.18, 0.12, 0.3); tone([480, 620], 0.18, 0.12, 0.6);
     try { await wakeLock?.release(); } catch {}
@@ -429,11 +442,28 @@ body{display:flex;justify-content:center}
     audioSession('playback'); show('vm');
     const a = new Audio(VOICEMAIL); a.preload = 'auto'; a.playsInline = true;
     a.addEventListener('timeupdate', () => { if (a.duration) $('vmBar').style.width = (100 * a.currentTime / a.duration) + '%'; });
-    a.addEventListener('ended', () => { $('poem').textContent = gedicht; $('endSub').textContent = 'Voicemail van Rijmpiet'; show('end'); });
+    a.addEventListener('ended', () => { $('poem').textContent = gedicht; $('poem').hidden = !gedicht; $('endSub').textContent = 'Voicemail van Rijmpiet'; show('end'); });
     const play = () => a.play().then(() => { $('vmPlay').hidden = true; }).catch(() => { $('vmPlay').hidden = false; });
     $('vmPlay').onclick = play;
     setTimeout(play, 1200);
   }
+
+  // ---------------------------------------------------------------- na het ophangen: voicemail nog eens, of nog een keer bellen
+  let vmAudio = null;
+  $('vmAgain').addEventListener('click', () => {
+    actx(); audioSession('playback');
+    if (vmAudio && !vmAudio.paused) { vmAudio.pause(); $('vmAgain').classList.remove('playing'); return; }
+    vmAudio ||= Object.assign(new Audio(VOICEMAIL), { preload: 'auto', playsInline: true });
+    vmAudio.onended = () => $('vmAgain').classList.remove('playing');
+    vmAudio.currentTime = 0; vmAudio.play().then(() => $('vmAgain').classList.add('playing')).catch(() => {});
+  });
+  $('callAgain').addEventListener('click', () => {
+    try { vmAudio?.pause(); } catch {} $('vmAgain').classList.remove('playing');
+    ronde++; done = false; phase = 'ring'; ringing = true; saidBye = false; thinking = false; agentMode = 'listening';
+    holdMode = false; holding = false; hold.classList.remove('on', 'down'); $('holdLbl').textContent = 'houd vast';
+    $('timer').textContent = 'verbinden…'; $('ringHint').textContent = '';
+    actx(); show('ring'); startRing();
+  });
 
   // ---------------------------------------------------------------- diagnoseregel: drie keer tikken op de gesprekstijd (les 4)
   const diagState = { status: '-', mode: '-', mic: '-', err: '' };

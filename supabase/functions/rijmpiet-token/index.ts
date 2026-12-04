@@ -20,7 +20,7 @@ Als voorzitter houd je de vaart erin,
 al heeft niet elke ondernemer daar zin.
 
 Studenten leer je hoe je een zaak begint,
-en zaterdag coach je een elftal, weer of wind.
+en woensdag coach je een elftal, weer of wind.
 Dan sta je langs de lijn en roep je luid:
 "Naar voren, jongens!" En ze rennen achteruit.
 
@@ -28,8 +28,12 @@ De Sint zag ook je hart, dat klopt rood-wit:
 voor PSV, ook als het tegenzit.
 Heb je vrij, dan wil je varen op een boot,
 of terug naar Italië, waar je zo genoot.
+Al liep het daar deze zomer niet zo zoet:
+een zwembadtrap nam een hapje uit je voet.
+Dus lag je de hele vakantie in een stoel,
+je voet omhoog, en het zwembad? Dat bleef koel.
 Lisanne, Teun en Rein zien elke keer:
-die man van ons doet altijd nog iets meer.
+onze Luc doet altijd nog iets meer.
 
 Maar al die plannen zitten in jouw hoofd,
 en geen speler die een woord ervan gelooft.
