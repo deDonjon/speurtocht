@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rijmpiet">
+<meta name="theme-color" content="#0b0b0f">
+<title>Inkomend gesprek</title>
+<style>
+/* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
+   versie: v=1 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+:root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{display:flex;justify-content:center}
+/* telefoonformaat, ook op de iPad gecentreerd */
+.phone{position:relative;width:100%;max-width:430px;height:100%;max-height:932px;align-self:center;display:flex;flex-direction:column;align-items:center;
+  padding:calc(env(safe-area-inset-top,0px) + 56px) 28px calc(env(safe-area-inset-bottom,0px) + 40px);
+  background:radial-gradient(120% 70% at 50% 0%,#3b2a1c 0%,#1a1410 45%,var(--bg) 100%)}
+@media (min-width:600px){.phone{border-radius:44px;box-shadow:0 0 0 10px #1c1c1e,0 30px 80px rgba(0,0,0,.6);max-height:min(900px,94vh)}}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding:inherit}
+.scr.on{display:flex}
+.avatar{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;
+  background:linear-gradient(180deg,#8e8e93,#636366);box-shadow:0 0 0 1px rgba(255,255,255,.08);margin-bottom:14px}
+.name{font-size:34px;font-weight:400;letter-spacing:.2px;text-align:center}
+.sub{font-size:17px;color:var(--muted);margin-top:6px;text-align:center}
+.spacer{flex:1}
+/* inkomend */
+#ring .avatar{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.25)}50%{box-shadow:0 0 0 18px rgba(255,255,255,0)}}
+.answer-row{width:100%;display:flex;justify-content:space-between;padding:0 18px}
+.cbtn{display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:0;color:var(--ink);font:400 14px inherit}
+.cbtn .c{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cbtn .c svg{width:34px;height:34px;fill:#fff}
+.cbtn.green .c{background:var(--green)}
+.cbtn.red .c{background:var(--red)}
+.cbtn.red .c svg{transform:rotate(135deg)}
+.cbtn:active .c{filter:brightness(.8)}
+#ring .green .c{animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{0%,70%,100%{transform:none}78%{transform:rotate(-12deg)}86%{transform:rotate(12deg)}94%{transform:rotate(-6deg)}}
+.tap-hint{font-size:13px;color:var(--muted);margin-top:22px;min-height:1.2em;text-align:center}
+/* in gesprek */
+#call .timer{font-size:17px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums;padding:6px 14px}
+.signal{margin-top:34px;min-height:64px;display:flex;align-items:center;gap:10px;padding:14px 24px;border-radius:999px;font-size:20px;font-weight:600;
+  background:rgba(255,255,255,.08);color:var(--muted);transition:background .2s,color .2s}
+.signal i{width:14px;height:14px;border-radius:50%;background:currentColor;flex:none}
+.signal.talk{color:#ffd60a;background:rgba(255,214,10,.13)}
+.signal.talk i{animation:blink 1s steps(1) infinite}
+.signal.listen{color:#0b0b0f;background:var(--green);box-shadow:0 0 30px rgba(48,209,88,.55);font-size:22px}
+.signal.listen i{background:#0b0b0f;animation:blink .8s steps(1) infinite}
+@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:.3}}
+.keys{display:grid;grid-template-columns:repeat(3,76px);gap:22px 30px;justify-content:center}
+.key{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--ink);background:none;border:0}
+.key .c{width:76px;height:76px;border-radius:50%;background:var(--key);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+.key .c svg{width:30px;height:30px;fill:#fff}
+.key.on .c{background:var(--keyon)}
+.key.on .c svg{fill:#111}
+.key.hold.down .c{background:var(--green)}
+.hang{margin-top:30px}
+.diag{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);text-align:center;font:10px ui-monospace,Menlo,monospace;color:rgba(255,255,255,.4);display:none;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.diag.on{display:block}
+/* einde, kraakt, voicemail */
+.poem{margin-top:24px;width:100%;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;-webkit-user-select:text;user-select:text;
+  font-size:16px;line-height:1.5;color:rgba(255,255,255,.9);white-space:pre-line;padding:18px 18px 30px;border-radius:18px;background:rgba(255,255,255,.06)}
+.big-msg{font-size:22px;line-height:1.35;text-align:center;margin-top:28px;color:var(--ink)}
+.small-msg{font-size:15px;color:var(--muted);text-align:center;margin-top:10px}
+.vm-bar{margin-top:30px;width:100%;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+.vm-bar i{display:block;height:100%;width:0;background:var(--green)}
+.retry{margin-top:26px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:999px;padding:14px 26px;font:600 16px inherit}
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <!-- 1. inkomend gesprek -->
+  <section class="scr on" id="ring">
+    <div class="sub">mobiel</div>
+    <div class="name" style="margin-top:6px">Rijmpiet</div>
+    <div class="sub">Rijmkamer van de Sint</div>
+    <div class="spacer"></div>
+    <div class="avatar">📜</div>
+    <div class="spacer"></div>
+    <div class="answer-row">
+      <button class="cbtn red" id="decline" aria-label="Weigeren"><span class="c"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span>Weigeren</button>
+      <button class="cbtn green" id="answer" aria-label="Opnemen"><span class="c"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span>Opnemen</button>
+    </div>
+    <div class="tap-hint" id="ringHint"></div>
+  </section>
+
+  <!-- 2. in gesprek -->
+  <section class="scr" id="call">
+    <div class="name">Rijmpiet</div>
+    <div class="timer" id="timer">verbinden…</div>
+    <div class="signal" id="signal"><i></i><span id="signalTxt">Verbinden…</span></div>
+    <div class="spacer"></div>
+    <div class="keys">
+      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 11h-1.7c0 .7-.2 1.4-.4 2l1.2 1.2c.6-.9.9-2 .9-3.2zM15 11.2V5c0-1.7-1.3-3-3-3S9 3.3 9 5v.2l6 6zM4.3 3 3 4.3l6 6V11c0 1.7 1.3 3 3 3 .2 0 .4 0 .7-.1l1.7 1.7c-.7.3-1.5.5-2.4.5-2.8 0-5.3-2.1-5.3-5.1H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c.9-.1 1.8-.5 2.5-.9l4.2 4.2 1.3-1.3L4.3 3z"/></svg></span>dempen</button>
+      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 19c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM6 1c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12-8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-6 8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></span>toetsen</button>
+      <button class="key on" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4zM14 3.2v2.1c2.9.9 5 3.6 5 6.7s-2.1 5.8-5 6.7v2.1c4-.9 7-4.5 7-8.8s-3-7.9-7-8.8z"/></svg></span>luidspreker</button>
+      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></span>voeg toe</button>
+      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.6-.4-1-1-1H4c-.6 0-1 .4-1 1v10c0 .6.4 1 1 1h12c.6 0 1-.4 1-1v-3.5l4 4v-11l-4 4z"/></svg></span>FaceTime</button>
+      <button class="key hold" id="hold" aria-label="Houd vast om te praten"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 14c1.7 0 3-1.3 3-3V5c0-1.7-1.3-3-3-3S9 3.3 9 5v6c0 1.7 1.3 3 3 3zm5.3-3c0 3-2.5 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c3.3-.5 6-3.3 6-6.7h-1.7z"/></svg></span><span id="holdLbl">houd vast</span></button>
+    </div>
+    <button class="cbtn red hang" id="hangup" aria-label="Ophangen"><span class="c"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span></button>
+    <div class="diag" id="diag"></div>
+  </section>
+
+  <!-- 3. gesprek beëindigd -->
+  <section class="scr" id="end">
+    <div class="name">Rijmpiet</div>
+    <div class="sub" id="endSub">Rijmpiet heeft opgehangen</div>
+    <div class="poem" id="poem"></div>
+  </section>
+
+  <!-- 4. lijn kraakt (geluidscheck mislukt) -->
+  <section class="scr" id="crack">
+    <div class="name">Rijmpiet</div>
+    <div class="sub">Gesprek verbroken</div>
+    <div class="spacer"></div>
+    <div class="avatar">📞</div>
+    <div class="big-msg">De lijn kraakt.<br>De Rijmpiet belt terug op een ander toestel.</div>
+    <div class="spacer"></div>
+  </section>
+
+  <!-- 5. voicemail (verbinding met de rijmkamer lukt niet) -->
+  <section class="scr" id="vm">
+    <div class="name">Rijmpiet</div>
+    <div class="sub">Voicemail</div>
+    <div class="spacer"></div>
+    <div class="avatar">📼</div>
+    <div class="big-msg">Rijmpiet is in gesprek met de Sint.<br>Hij heeft een bericht ingesproken.</div>
+    <div class="vm-bar"><i id="vmBar"></i></div>
+    <button class="retry" id="vmPlay" hidden>▶︎ Afspelen</button>
+    <div class="spacer"></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const V = 1; // ?v= van deze pagina; ophogen bij elke wijziging
+  const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
+  const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
+  const VOICEMAIL = SUPABASE_URL + '/storage/v1/object/public/monster/rijmpiet/voicemail.mp3?v=' + V;
+  const SDK = ['https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.29.0/dist/lib.iife.js', 'https://unpkg.com/@elevenlabs/client@1.29.0/dist/lib.iife.js'];
+  const CHECK_MS = 5000;     // microfoon + geluid moeten binnen 5 s in orde zijn, anders "lijn kraakt"
+  const CONNECT_MS = 10000;  // verbinding met de rijmkamer binnen 10 s, anders voicemail
+  const KEY = new URLSearchParams(location.search).get('k') || '';
+
+  const $ = id => document.getElementById(id);
+  const show = id => { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === id); };
+  const log = (...a) => console.log('[rijmpiet]', ...a);
+
+  // ---------------------------------------------------------------- geluid (Web Audio): beltoon en piepjes
+  let ctx = null;
+  function audioSession(t) { try { if (navigator.audioSession && navigator.audioSession.type !== t) navigator.audioSession.type = t; } catch {} }
+  function actx() {
+    try {
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state !== 'running') {
+        ctx.resume?.().catch(() => {});
+        const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, 22050); b.connect(ctx.destination); b.start(0);
+      }
+    } catch { return null; }
+    return ctx;
+  }
+  function tone(freqs, dur, vol = 0.18, at = 0) {
+    const c = actx(); if (!c) return;
+    const t0 = c.currentTime + at, g = c.createGain();
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.02); g.gain.setValueAtTime(vol, t0 + dur - 0.05); g.gain.linearRampToValueAtTime(0, t0 + dur);
+    g.connect(c.destination);
+    for (const f of freqs) { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + dur + 0.02); }
+  }
+  // klassieke beltoon: tweemaal een trillende toon, dan stilte. Speelt pas na de eerste aanraking (iOS laat geen geluid toe zonder tik).
+  let ringTimer = 0;
+  function ringOnce() { for (let i = 0; i < 2; i++) for (let j = 0; j < 10; j++) tone([j % 2 ? 1300 : 1100], 0.05, 0.16, i * 0.75 + j * 0.05); }
+  function startRing() { stopRing(); audioSession('playback'); ringOnce(); ringTimer = setInterval(ringOnce, 2600); try { navigator.vibrate?.([400, 200, 400]); } catch {} }
+  function stopRing() { clearInterval(ringTimer); ringTimer = 0; }
+
+  // Elke aanraking: geluid wakker maken; tijdens het bellen de beltoon laten klinken; tijdens het gesprek het afspelen aanduwen.
+  let ringing = true, touched = false;
+  addEventListener('pointerdown', () => {
+    if (ringing && !touched) { touched = true; actx(); startRing(); }
+    if (conv) kickPlayback();
+  }, { capture: true, passive: true });
+
+  // ---------------------------------------------------------------- gedicht (voor het eindscherm) en sleutel vooraf controleren
+  let gedicht = '';
+  if (KEY) fetch(TOKEN_URL + '?check=1&k=' + encodeURIComponent(KEY), { headers: { apikey: SUPABASE_KEY } })
+    .then(r => r.json()).then(j => { if (j.gedicht) gedicht = j.gedicht; }).catch(() => {});
+
+  // SDK alvast laden terwijl hij belt
+  let sdkP = null;
+  function loadSdk() {
+    if (window.ElevenLabsClient?.Conversation) return Promise.resolve(window.ElevenLabsClient);
+    return sdkP ||= (async () => {
+      for (const src of SDK) {
+        try {
+          await new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+          if (window.ElevenLabsClient?.Conversation) return window.ElevenLabsClient;
+        } catch {}
+      }
+      sdkP = null; throw new Error('sdk');
+    })();
+  }
+  loadSdk().catch(() => {});
+
+  // ---------------------------------------------------------------- weigeren: na drie tellen belt hij opnieuw
+  $('decline').addEventListener('click', () => {
+    stopRing(); ringing = false; $('ring').style.visibility = 'hidden';
+    setTimeout(() => { $('ring').style.visibility = ''; ringing = true; $('ringHint').textContent = 'Rijmpiet belt opnieuw…'; startRing(); }, 3000);
+  });
+
+  // ---------------------------------------------------------------- opnemen
+  let conv = null, wakeLock = null, done = false, phase = 'ring', agentMode = 'listening', holdMode = false, holding = false;
+  let startedAt = 0, timerI = 0, connectT = 0, firstAudio = false, saidBye = false, micStream = null;
+
+  $('answer').addEventListener('click', answer);
+  async function answer() {
+    if (phase !== 'ring') return;
+    phase = 'check'; ringing = false; stopRing();
+    actx();
+    audioSession('auto'); // iPhone: microfoon + luidspreker (les 1; 'playback' weigert de microfoon)
+    show('call'); setSignal('', 'Verbinden…');
+    try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+
+    // Geluidscheck: microfoon mag, en het geluid loopt. Binnen 5 s, anders "lijn kraakt".
+    const check = (async () => {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      const tr = micStream.getAudioTracks()[0];
+      if (!tr || tr.readyState !== 'live') throw new Error('geen microfoonspoor');
+      const c = actx(); if (c && c.state !== 'running') { await c.resume().catch(() => {}); }
+      if (c && c.state !== 'running') throw new Error('geluid staat stil (' + c.state + ')');
+      return true;
+    })();
+    try {
+      await Promise.race([check, new Promise((_, f) => setTimeout(() => f(new Error('te traag')), CHECK_MS))]);
+    } catch (e) { log('geluidscheck mislukt', e); return crack(String(e?.message || e)); }
+    finally { try { micStream?.getTracks().forEach(t => t.stop()); } catch {} micStream = null; }
+
+    audioSession('auto');
+    phase = 'connect';
+    connectT = setTimeout(() => { if (phase === 'connect') voicemail('geen verbinding binnen 10 s'); }, CONNECT_MS);
+    try {
+      if (!KEY) throw new Error('geen sleutel in de link');
+      const [El, tok] = await Promise.all([loadSdk(), fetch(TOKEN_URL + '?k=' + encodeURIComponent(KEY), { headers: { apikey: SUPABASE_KEY } }).then(r => r.json())]);
+      if (!tok.token) throw new Error('token: ' + (tok.error || '?'));
+      if (tok.gedicht) gedicht = tok.gedicht;
+      if (phase !== 'connect') return; // voicemail was al begonnen
+      conv = await El.Conversation.startSession({
+        conversationToken: tok.token,
+        connectionType: 'webrtc',
+        useWakeLock: true,
+        onConnect: () => { log('verbonden'); },
+        onStatusChange: ({ status }) => { diagState.status = status; },
+        onModeChange: ({ mode }) => onMode(mode),
+        onMessage: ({ source, message }) => {
+          if ((source === 'ai' || source === 'agent') && /fijne pakjesavond/i.test(message || '')) saidBye = true;
+        },
+        onError: (m) => { log('fout', m); diagState.err = String(m).slice(0, 50); },
+        onDisconnect: (d) => onDisconnect(d),
+      });
+      if (phase !== 'connect') { try { await conv.endSession(); } catch {} conv = null; return; }
+      clearTimeout(connectT);
+      phase = 'call'; startedAt = performance.now();
+      timerI = setInterval(tick, 500); tick();
+      try { conv.setMicMuted(true); } catch {} // eerst luistert Luc naar de opneemzin
+      kickPlayback(); setTimeout(kickPlayback, 800);
+      setSignal('talk', 'Rijmpiet praat');
+      requestAnimationFrame(diagLoop);
+    } catch (e) {
+      log('verbinden mislukt', e);
+      if (/permission|notallowed|denied/i.test(String(e?.name) + String(e?.message))) return crack(String(e?.message || e));
+      voicemail(String(e?.message || e));
+    }
+  }
+
+  // Beurtwissel: praat de Rijmpiet, dan staat de microfoon dicht. Luistert hij, dan open (of alleen bij vasthouden).
+  function onMode(mode) {
+    agentMode = mode; diagState.mode = mode;
+    if (phase !== 'call' || !conv) return;
+    if (mode === 'speaking') { firstAudio = true; setSignal('talk', 'Rijmpiet praat'); }
+    else setSignal('listen', holdMode ? (holding ? 'Rijmpiet luistert…' : 'Houd vast en praat') : 'Rijmpiet luistert…');
+    applyMic();
+  }
+  function applyMic() {
+    if (!conv) return;
+    const open = agentMode !== 'speaking' && (!holdMode || holding);
+    try { conv.setMicMuted(!open); } catch {}
+    diagState.mic = open ? 'open' : 'dicht';
+  }
+  function setSignal(cls, txt) { const s = $('signal'); s.className = 'signal ' + cls; $('signalTxt').textContent = txt; }
+
+  // iPhone (les 2): afspelen aanduwen bij verbinden en bij elke tik.
+  function kickPlayback() {
+    try { conv?.connection?.getRoom?.()?.startAudio?.().catch?.(() => {}); } catch {}
+    for (const a of document.querySelectorAll('audio')) { try { a.muted = false; if (a.paused) a.play().catch(() => {}); } catch {} }
+  }
+
+  function tick() {
+    const s = Math.floor((performance.now() - startedAt) / 1000);
+    $('timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  // ---------------------------------------------------------------- uitwijk: "houd vast" (microfoon alleen open bij indrukken)
+  const hold = $('hold');
+  hold.addEventListener('click', e => { if (!holdMode) { holdMode = true; hold.classList.add('on'); $('holdLbl').textContent = 'vasthouden'; onMode(agentMode); } });
+  hold.addEventListener('pointerdown', e => { if (!holdMode) return; holding = true; hold.classList.add('down'); try { hold.setPointerCapture(e.pointerId); } catch {} onMode(agentMode); });
+  const up = () => { if (!holding) return; setTimeout(() => { holding = false; hold.classList.remove('down'); onMode(agentMode); }, 450); };
+  hold.addEventListener('pointerup', up); hold.addEventListener('pointercancel', up);
+
+  // ---------------------------------------------------------------- einde
+  $('hangup').addEventListener('click', () => finish('jij hing op'));
+  function onDisconnect(d) {
+    log('verbinding dicht', d);
+    if (phase === 'call' && !done) {
+      const byAgent = d?.reason === 'agent' || saidBye;
+      if (byAgent) finish('Rijmpiet hing op');
+      else voicemail('verbinding verbroken (' + (d?.reason || '?') + ')');
+    }
+  }
+  async function finish(why) {
+    if (done) return; done = true; phase = 'end'; log('einde:', why);
+    clearInterval(timerI); clearTimeout(connectT);
+    const c = conv; conv = null; try { await c?.endSession(); } catch {}
+    audioSession('playback');
+    $('poem').textContent = gedicht || '';
+    $('poem').hidden = !gedicht;
+    show('end'); document.title = 'Rijmpiet';
+    tone([480, 620], 0.18, 0.12); tone([480, 620], 0.18, 0.12, 0.3); tone([480, 620], 0.18, 0.12, 0.6);
+    try { await wakeLock?.release(); } catch {}
+  }
+  function crack(why) {
+    if (done) return; done = true; phase = 'crack'; log('lijn kraakt:', why); diagState.err = why;
+    clearInterval(timerI); clearTimeout(connectT);
+    const c = conv; conv = null; try { c?.endSession(); } catch {}
+    audioSession('playback'); show('crack');
+    $('crack').querySelector('.small-msg')?.remove();
+  }
+  // Voicemail: laatste uitwijk als de verbinding met de rijmkamer zelf faalt.
+  function voicemail(why) {
+    if (done) return; done = true; phase = 'vm'; log('voicemail:', why);
+    clearInterval(timerI); clearTimeout(connectT);
+    const c = conv; conv = null; try { c?.endSession(); } catch {}
+    audioSession('playback'); show('vm');
+    const a = new Audio(VOICEMAIL); a.preload = 'auto'; a.playsInline = true;
+    a.addEventListener('timeupdate', () => { if (a.duration) $('vmBar').style.width = (100 * a.currentTime / a.duration) + '%'; });
+    a.addEventListener('ended', () => { $('poem').textContent = gedicht; $('endSub').textContent = 'Voicemail van Rijmpiet'; show('end'); });
+    const play = () => a.play().then(() => { $('vmPlay').hidden = true; }).catch(() => { $('vmPlay').hidden = false; });
+    $('vmPlay').onclick = play;
+    setTimeout(play, 1200);
+  }
+
+  // ---------------------------------------------------------------- diagnoseregel: drie keer tikken op de gesprekstijd (les 4)
+  const diagState = { status: '-', mode: '-', mic: '-', err: '' };
+  let taps = [];
+  $('timer').addEventListener('click', () => { const t = Date.now(); taps = taps.filter(x => t - x < 900); taps.push(t); if (taps.length >= 3) { $('diag').classList.toggle('on'); taps = []; } });
+  function diagLoop() {
+    if (!conv) return;
+    if ($('diag').classList.contains('on')) {
+      let o = 0, i = 0; try { o = conv.getOutputVolume() || 0; i = conv.getInputVolume() || 0; } catch {}
+      $('diag').textContent = `v${V} · ${diagState.status} · ${diagState.mode} · mic ${diagState.mic} · piet ${o.toFixed(2)} · in ${i.toFixed(2)} · ${document.querySelectorAll('audio').length}🔈 · ${navigator.audioSession?.type || '-'} · ${ctx?.state || '-'}${holdMode ? ' · vasthouden' : ''}${diagState.err ? ' · ' + diagState.err : ''}`;
+    }
+    requestAnimationFrame(diagLoop);
+  }
+
+  // Terug naar het scherm na een andere app: geluid opnieuw aanduwen.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (ctx && ctx.state !== 'running') ctx.resume?.().catch(() => {}); kickPlayback(); } });
+})();
+</script>
+</body>
+</html>
