@@ -11,7 +11,7 @@
 <title>Inkomend gesprek</title>
 <style>
 /* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
-   versie: v=2 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+   versie: v=3 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
 :root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -24,13 +24,30 @@ body{display:flex;justify-content:center}
 @media (min-width:600px){.phone{border-radius:44px;box-shadow:0 0 0 10px #1c1c1e,0 30px 80px rgba(0,0,0,.6);max-height:min(900px,94vh)}}
 .scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;padding:inherit}
 .scr.on{display:flex}
-.avatar{width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;
+.avatar{overflow:hidden;width:96px;height:96px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;
   background:linear-gradient(180deg,#8e8e93,#636366);box-shadow:0 0 0 1px rgba(255,255,255,.08);margin-bottom:14px}
 .name{font-size:34px;font-weight:400;letter-spacing:.2px;text-align:center}
 .sub{font-size:17px;color:var(--muted);margin-top:6px;text-align:center}
 .spacer{flex:1}
 /* inkomend */
-#ring .avatar{animation:pulse 1.6s ease-in-out infinite}
+#ring .avatar{animation:pulse 1.6s ease-in-out infinite;width:150px;height:150px}
+.avatar .boat{width:100%;height:100%;display:block}
+.boat .smoke{animation:smoke 3s ease-in-out infinite;transform-origin:70px 30px}
+@keyframes smoke{0%,100%{transform:translate(0,0)}50%{transform:translate(2px,-2px)}}
+.boat{animation:none}
+#ring .avatar .boat,#lock .nicon .boat{animation:rock 2.4s ease-in-out infinite}
+@keyframes rock{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+/* vergrendelscherm: de eerste tik maakt het geluid vrij (iPhone), daarna gaat de telefoon over */
+#lock{justify-content:flex-start;background:linear-gradient(180deg,#14213d 0%,#0b0b0f 70%)}
+#lock .ldate{font-size:20px;font-weight:600;color:rgba(255,255,255,.85);margin-top:4px}
+#lock .ltime{font-size:96px;font-weight:600;line-height:1;letter-spacing:-2px;margin-top:2px}
+.notif{margin-top:40px;width:100%;display:flex;gap:12px;align-items:center;padding:14px;border-radius:22px;background:rgba(255,255,255,.16);backdrop-filter:blur(20px);animation:pop .5s ease-out both, wiggle 2.5s 1s ease-in-out infinite}
+.notif .nicon{width:44px;height:44px;border-radius:10px;overflow:hidden;flex:none}
+.notif .nt{flex:1;min-width:0}.notif b{display:block;font-size:15px}.notif span{font-size:15px;color:rgba(255,255,255,.85)}
+.notif small{font-size:13px;color:rgba(255,255,255,.6);align-self:flex-start}
+@keyframes pop{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes wiggle{0%,80%,100%{transform:none}84%{transform:translateX(-4px)}88%{transform:translateX(4px)}92%{transform:translateX(-2px)}}
+#lock .lhint{margin-top:auto;font-size:15px;color:rgba(255,255,255,.7);animation:blink 1.6s steps(1) infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.25)}50%{box-shadow:0 0 0 18px rgba(255,255,255,0)}}
 .answer-row{width:100%;display:flex;justify-content:space-between;padding:0 18px}
 .cbtn{display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:0;color:var(--ink);font:400 14px inherit}
@@ -76,13 +93,37 @@ body{display:flex;justify-content:center}
 <body>
 <div class="phone">
 
+  <!-- 0. vergrendelscherm: iPhone speelt pas geluid na een tik, dus eerst deze melding -->
+  <section class="scr on" id="lock">
+    <div class="ldate" id="ldate">zaterdag 5 december</div>
+    <div class="ltime" id="ltime">19:30</div>
+    <div class="notif" id="notif"><div class="nicon"><svg class="boat" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22345a"/><stop offset="1" stop-color="#3d5a8a"/></linearGradient></defs>
+<rect width="120" height="120" fill="url(#sky)"/><circle cx="96" cy="22" r="7" fill="#f7e7a6"/><g fill="#fff" opacity=".85"><circle cx="20" cy="18" r="1"/><circle cx="44" cy="12" r="1"/><circle cx="70" cy="26" r=".8"/><circle cx="108" cy="44" r=".8"/></g>
+<g class="smoke" fill="#e9e9ee" opacity=".9"><circle cx="66" cy="34" r="6"/><circle cx="74" cy="26" r="7"/><circle cx="84" cy="19" r="8"/></g>
+<rect x="60" y="40" width="10" height="22" fill="#111"/><rect x="60" y="46" width="10" height="5" fill="#d7262b"/>
+<rect x="34" y="56" width="50" height="14" rx="2" fill="#f4efe4"/><g fill="#5b7fb8"><rect x="38" y="59" width="6" height="6" rx="1"/><rect x="48" y="59" width="6" height="6" rx="1"/><rect x="58" y="59" width="6" height="6" rx="1"/><rect x="68" y="59" width="6" height="6" rx="1"/></g>
+<path d="M30 52 L30 40 M30 40 L40 46 L30 46 Z" stroke="#555" stroke-width="1.5" fill="#d7262b"/>
+<path d="M14 70 H106 L96 86 H24 Z" fill="#c81e24"/><path d="M18 76 H102" stroke="#f3c34b" stroke-width="2"/>
+<path class="waves" d="M0 90 q7.5 -6 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 V120 H0Z" fill="#1d6fb8"/>
+<path d="M0 100 q7.5 -5 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 V120 H0Z" fill="#175c99"/></svg></div><div class="nt"><b>Rijmpiet</b><span>📞 Inkomend gesprek uit de Rijmkamer van de Sint</span></div><small>nu</small></div>
+    <div class="lhint">Tik om op te nemen</div>
+  </section>
+
   <!-- 1. inkomend gesprek -->
-  <section class="scr on" id="ring">
+  <section class="scr" id="ring">
     <div class="sub">mobiel</div>
     <div class="name" style="margin-top:6px">Rijmpiet</div>
     <div class="sub">Rijmkamer van de Sint</div>
     <div class="spacer"></div>
-    <div class="avatar">📜</div>
+    <div class="avatar"><svg class="boat" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22345a"/><stop offset="1" stop-color="#3d5a8a"/></linearGradient></defs>
+<rect width="120" height="120" fill="url(#sky)"/><circle cx="96" cy="22" r="7" fill="#f7e7a6"/><g fill="#fff" opacity=".85"><circle cx="20" cy="18" r="1"/><circle cx="44" cy="12" r="1"/><circle cx="70" cy="26" r=".8"/><circle cx="108" cy="44" r=".8"/></g>
+<g class="smoke" fill="#e9e9ee" opacity=".9"><circle cx="66" cy="34" r="6"/><circle cx="74" cy="26" r="7"/><circle cx="84" cy="19" r="8"/></g>
+<rect x="60" y="40" width="10" height="22" fill="#111"/><rect x="60" y="46" width="10" height="5" fill="#d7262b"/>
+<rect x="34" y="56" width="50" height="14" rx="2" fill="#f4efe4"/><g fill="#5b7fb8"><rect x="38" y="59" width="6" height="6" rx="1"/><rect x="48" y="59" width="6" height="6" rx="1"/><rect x="58" y="59" width="6" height="6" rx="1"/><rect x="68" y="59" width="6" height="6" rx="1"/></g>
+<path d="M30 52 L30 40 M30 40 L40 46 L30 46 Z" stroke="#555" stroke-width="1.5" fill="#d7262b"/>
+<path d="M14 70 H106 L96 86 H24 Z" fill="#c81e24"/><path d="M18 76 H102" stroke="#f3c34b" stroke-width="2"/>
+<path class="waves" d="M0 90 q7.5 -6 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 V120 H0Z" fill="#1d6fb8"/>
+<path d="M0 100 q7.5 -5 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 V120 H0Z" fill="#175c99"/></svg></div>
     <div class="spacer"></div>
     <div class="answer-row">
       <button class="cbtn red" id="decline" aria-label="Weigeren"><span class="c"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span>Weigeren</button>
@@ -93,6 +134,15 @@ body{display:flex;justify-content:center}
 
   <!-- 2. in gesprek -->
   <section class="scr" id="call">
+    <div class="avatar" style="width:72px;height:72px"><svg class="boat" viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22345a"/><stop offset="1" stop-color="#3d5a8a"/></linearGradient></defs>
+<rect width="120" height="120" fill="url(#sky)"/><circle cx="96" cy="22" r="7" fill="#f7e7a6"/><g fill="#fff" opacity=".85"><circle cx="20" cy="18" r="1"/><circle cx="44" cy="12" r="1"/><circle cx="70" cy="26" r=".8"/><circle cx="108" cy="44" r=".8"/></g>
+<g class="smoke" fill="#e9e9ee" opacity=".9"><circle cx="66" cy="34" r="6"/><circle cx="74" cy="26" r="7"/><circle cx="84" cy="19" r="8"/></g>
+<rect x="60" y="40" width="10" height="22" fill="#111"/><rect x="60" y="46" width="10" height="5" fill="#d7262b"/>
+<rect x="34" y="56" width="50" height="14" rx="2" fill="#f4efe4"/><g fill="#5b7fb8"><rect x="38" y="59" width="6" height="6" rx="1"/><rect x="48" y="59" width="6" height="6" rx="1"/><rect x="58" y="59" width="6" height="6" rx="1"/><rect x="68" y="59" width="6" height="6" rx="1"/></g>
+<path d="M30 52 L30 40 M30 40 L40 46 L30 46 Z" stroke="#555" stroke-width="1.5" fill="#d7262b"/>
+<path d="M14 70 H106 L96 86 H24 Z" fill="#c81e24"/><path d="M18 76 H102" stroke="#f3c34b" stroke-width="2"/>
+<path class="waves" d="M0 90 q7.5 -6 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 V120 H0Z" fill="#1d6fb8"/>
+<path d="M0 100 q7.5 -5 15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 t15 0 V120 H0Z" fill="#175c99"/></svg></div>
     <div class="name">Rijmpiet</div>
     <div class="timer" id="timer">verbinden…</div>
     <div class="signal" id="signal"><i></i><span id="signalTxt">Verbinden…</span></div>
@@ -142,7 +192,7 @@ body{display:flex;justify-content:center}
 <script>
 (() => {
   'use strict';
-  const V = 2; // ?v= van deze pagina; ophogen bij elke wijziging
+  const V = 3; // ?v= van deze pagina; ophogen bij elke wijziging
   const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
   const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
@@ -203,11 +253,14 @@ body{display:flex;justify-content:center}
   function stopThink() { clearInterval(rustleI); rustleI = 0; clearTimeout(rustleT); }
 
   // Elke aanraking: geluid wakker maken; tijdens het bellen de beltoon laten klinken; tijdens het gesprek het afspelen aanduwen.
-  let ringing = true, touched = false;
-  addEventListener('pointerdown', () => {
-    if (ringing && !touched) { touched = true; actx(); startRing(); }
-    if (conv) kickPlayback();
-  }, { capture: true, passive: true });
+  let ringing = false;
+  addEventListener('pointerdown', () => { actx(); if (conv) kickPlayback(); }, { capture: true, passive: true });
+  // klok op het vergrendelscherm
+  const clock = () => { const d = new Date(); $('ltime').textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    $('ldate').textContent = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }); };
+  clock(); setInterval(clock, 10000);
+  // tik op het vergrendelscherm: geluid vrij, telefoon gaat over
+  $('lock').addEventListener('click', () => { if (phase !== 'ring' || ringing) return; actx(); ringing = true; show('ring'); startRing(); });
 
   // ---------------------------------------------------------------- gedicht (voor het eindscherm) en sleutel vooraf controleren
   let gedicht = '';
