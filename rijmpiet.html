@@ -11,7 +11,7 @@
 <title>Inkomend gesprek</title>
 <style>
 /* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
-   versie: v=6 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+   versie: v=7 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
 :root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -83,7 +83,7 @@ body{display:flex;justify-content:center}
 .chip{border:0;border-radius:999px;padding:11px 16px;font:600 15px inherit;color:#fff;background:rgba(255,255,255,.14)}
 .chip:disabled{opacity:.35}
 .chip:active{filter:brightness(.8)}
-.bigtalk{width:150px;height:150px;border-radius:50%;border:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+.bigtalk{width:min(190px,24vh);height:min(190px,24vh);margin-top:10px;border-radius:50%;border:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
   font:700 17px/1.15 inherit;color:#fff;text-align:center;padding:14px;touch-action:none;-webkit-user-select:none;user-select:none;position:relative;transition:background .15s,transform .08s}
 .bigtalk .ic{font-size:40px;line-height:1}
 .bigtalk.wait{background:#3a3a3c;color:rgba(255,255,255,.6)}
@@ -91,7 +91,9 @@ body{display:flex;justify-content:center}
 .bigtalk.rec{background:var(--red);transform:scale(1.06);box-shadow:0 0 0 var(--ring,0px) rgba(255,69,58,.35)}
 @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
 body.hold .bigtalk{display:flex}
-body.hold .keys{display:none}
+body.hold #call .avatar{display:none}
+.key:disabled{opacity:.35}
+.key:not([tabindex]):active .c{filter:brightness(1.4)}
 body.hold #signal{display:none}
 .phone.shake{animation:shake .5s}
 @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-12px) rotate(-1deg)}40%{transform:translateX(10px) rotate(1deg)}60%{transform:translateX(-7px)}80%{transform:translateX(5px)}}
@@ -172,18 +174,14 @@ body.hold #signal{display:none}
     <div class="signal" id="signal"><i></i><span id="signalTxt">Verbinden…</span></div>
     <div class="ctl">
       <button class="bigtalk wait" id="talk" aria-label="Houd vast en praat"><span class="ic">🎙️</span><span id="talkTxt">Wacht…</span></button>
-      <div class="ctlrow">
-        <button class="chip" id="rep" disabled>↻ Herhaal</button>
-        <button class="chip" id="mode">🤚 Rumoerig? Houd vast</button>
-      </div>
     </div>
     <div class="spacer"></div>
     <div class="keys">
       <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 11h-1.7c0 .7-.2 1.4-.4 2l1.2 1.2c.6-.9.9-2 .9-3.2zM15 11.2V5c0-1.7-1.3-3-3-3S9 3.3 9 5v.2l6 6zM4.3 3 3 4.3l6 6V11c0 1.7 1.3 3 3 3 .2 0 .4 0 .7-.1l1.7 1.7c-.7.3-1.5.5-2.4.5-2.8 0-5.3-2.1-5.3-5.1H5c0 3.4 2.7 6.2 6 6.7V21h2v-3.3c.9-.1 1.8-.5 2.5-.9l4.2 4.2 1.3-1.3L4.3 3z"/></svg></span>dempen</button>
-      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 19c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zM6 1c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12-8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-6 8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg></span>toetsen</button>
+      <button class="key" id="rep" disabled aria-label="Herhaal de laatste vraag"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.3 0 6 2.7 6 6s-2.7 6-6 6-6-2.7-6-6H4c0 4.4 3.6 8 8 8s8-3.6 8-8-3.6-8-8-8z"/></svg></span>herhaal</button>
       <button class="key on" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4zM14 3.2v2.1c2.9.9 5 3.6 5 6.7s-2.1 5.8-5 6.7v2.1c4-.9 7-4.5 7-8.8s-3-7.9-7-8.8z"/></svg></span>luidspreker</button>
       <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></span>voeg toe</button>
-      <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.6-.4-1-1-1H4c-.6 0-1 .4-1 1v10c0 .6.4 1 1 1h12c.6 0 1-.4 1-1v-3.5l4 4v-11l-4 4z"/></svg></span>FaceTime</button>
+      <button class="key" id="mode" aria-label="Rumoerig? Houd vast en praat"><span class="c"><svg viewBox="0 0 24 24"><path d="M21 7c-.8 0-1.5.7-1.5 1.5V12h-1V4.5C18.5 3.7 17.8 3 17 3s-1.5.7-1.5 1.5V11h-1V3.5C14.5 2.7 13.8 2 13 2s-1.5.7-1.5 1.5V11h-1V5.5C10.5 4.7 9.8 4 9 4s-1.5.7-1.5 1.5V15l-2.2-2.2c-.6-.6-1.5-.6-2.1 0s-.6 1.5 0 2.1l5.4 5.6C9.6 21.5 11 22 12.4 22H15c3.3 0 6-2.7 6-6V8.5C22.5 7.7 21.8 7 21 7z"/></svg></span>houd vast</button>
       <button class="key" tabindex="-1"><span class="c"><svg viewBox="0 0 24 24"><path d="M12 12c2.2 0 4-1.8 4-4s-1.8-4-4-4-4 1.8-4 4 1.8 4 4 4zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z"/></svg></span>contacten</button>
     </div>
     <button class="cbtn red hang" id="hangup" aria-label="Ophangen"><span class="c"><svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></span></button>
@@ -227,7 +225,7 @@ body.hold #signal{display:none}
 <script>
 (() => {
   'use strict';
-  const V = 6; // ?v= van deze pagina; ophogen bij elke wijziging
+  const V = 7; // ?v= van deze pagina; ophogen bij elke wijziging
   const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
   const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
@@ -488,7 +486,7 @@ body.hold #signal{display:none}
   function setHold(on, why) {
     if (holdMode === on) return;
     holdMode = on; holding = false; document.body.classList.toggle('hold', on);
-    $('mode').textContent = on ? '🗣️ Gewoon praten' : '🤚 Rumoerig? Houd vast';
+    $('mode').classList.toggle('on', on);
     log('vasthouden', on, why);
     if (phase === 'call') { queueSig(on ? '[VASTHOUDEN]' : '[GEWOON]'); applyMic(); updateTalk(); }
     else if (on) pendingSig = '[VASTHOUDEN]';
