@@ -11,7 +11,7 @@
 <title>Inkomend gesprek</title>
 <style>
 /* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
-   versie: v=5 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+   versie: v=6 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
 :root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -227,7 +227,7 @@ body.hold #signal{display:none}
 <script>
 (() => {
   'use strict';
-  const V = 5; // ?v= van deze pagina; ophogen bij elke wijziging
+  const V = 6; // ?v= van deze pagina; ophogen bij elke wijziging
   const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
   const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
@@ -407,7 +407,7 @@ body.hold #signal{display:none}
         useWakeLock: true,
         onConnect: () => { log('verbonden'); },
         onStatusChange: ({ status }) => { diagState.status = status; },
-        onModeChange: ({ mode }) => onMode(mode),
+        onModeChange: ({ mode }) => onModeRaw(mode),
         onMessage: ({ source, message }) => {
           if (source === 'user' && message && !/^\[/.test(message)) { repCount = 0; noisyMs = 0; }
           if ((source === 'ai' || source === 'agent') && /pepernoten op de hoorn|schrijf maar op/i.test(message || '')) { if (++trouble >= 2 && !holdMode) setHold(true, 'niet verstaan'); }
@@ -433,6 +433,14 @@ body.hold #signal{display:none}
     }
   }
 
+  // De agent meldt bij elke korte stilte tussen zinnen (of tussen dichtregels) even 'listening'. Pas als hij 0,8 s
+  // stil blijft, is hij echt klaar: anders knippert het signaal en gaat de microfoon tussen twee regels open.
+  let listenT = 0;
+  function onModeRaw(m) {
+    clearTimeout(listenT);
+    if (m === 'speaking') return onMode('speaking');
+    listenT = setTimeout(() => onMode(m), agentMode === 'speaking' ? 800 : 0);
+  }
   // Beurtwissel: praat de Rijmpiet, dan staat de microfoon dicht. Luistert hij, dan open (of alleen bij vasthouden).
   function onMode(mode) {
     const was = agentMode; agentMode = mode; diagState.mode = mode;
