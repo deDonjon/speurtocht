@@ -11,7 +11,7 @@
 <title>Inkomend gesprek</title>
 <style>
 /* Rijmpiet aan de lijn (pakjesavond 5 dec 2026). Losstaand: geen sync.js/state.js. Zie claude/RIJMPIET-BOUWVOORSTEL.md.
-   versie: v=10 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
+   versie: v=11 (ophogen bij elke wijziging, ook in de link op het beginscherm) */
 :root{--bg:#0b0b0f;--ink:#fff;--muted:rgba(235,235,245,.6);--green:#30d158;--red:#ff453a;--key:rgba(255,255,255,.14);--keyon:#fff;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -263,7 +263,7 @@ body.hold #signal{display:none}
 <script>
 (() => {
   'use strict';
-  const V = 10; // ?v= van deze pagina; ophogen bij elke wijziging
+  const V = 11; // ?v= van deze pagina; ophogen bij elke wijziging
   const SUPABASE_URL = 'https://lnhliamckstuwiwyzxyl.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_hoQWFp1gmy-qfG6IICNckw_ewEXmm_3';
   const TOKEN_URL = SUPABASE_URL + '/functions/v1/rijmpiet-token';
@@ -395,6 +395,7 @@ body.hold #signal{display:none}
 
   // ---------------------------------------------------------------- opnemen
   let conv = null, wakeLock = null, done = false, phase = 'ring', agentMode = 'listening', holdMode = false, holding = false;
+  let spStart = 0, spPeak = 0, spLow = 0, lastAgent = '';
   let thinking = false, thinkT = 0, ronde = 1, pendingSig = '', repCount = 0, trouble = 0, noisyMs = 0, noiseI = 0, pressAt = 0;
   let startedAt = 0, timerI = 0, connectT = 0, firstAudio = false, saidBye = false, micStream = null;
 
@@ -446,6 +447,7 @@ body.hold #signal{display:none}
         onModeChange: ({ mode }) => onModeRaw(mode),
         onMessage: ({ source, message }) => {
           if (source === 'user' && message && !/^\[/.test(message)) { repCount = 0; noisyMs = 0; }
+          if (source === 'ai' || source === 'agent') lastAgent = message || '';
           if ((source === 'ai' || source === 'agent') && /pepernoten op de hoorn|schrijf maar op/i.test(message || '')) { if (++trouble >= 2 && !holdMode) setHold(true, 'niet verstaan'); }
           if (source === 'user' && message && agentMode !== 'speaking') { thinking = true; applyMic(); setSignal('think', 'Rijmpiet schrijft…'); startThink(); clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000); }
           if ((source === 'ai' || source === 'agent') && /fijne pakjesavond/i.test(message || '')) saidBye = true;
@@ -571,10 +573,26 @@ body.hold #signal{display:none}
   });
 
   // ---------------------------------------------------------------- automatisch omschakelen bij aanhoudende herrie
+  // Beurt zelf afsluiten: in een drukke kamer wordt het nooit stil, dus wacht de agent eindeloos. De antwoorden zijn kort:
+  // na 5 s praten (10 s bij een spelletje of zingen), of zodra de stem 1,2 s wegzakt, gaat de microfoon dicht.
+  function closeTurn(why) {
+    spStart = 0; spPeak = 0; spLow = 0; log('beurt dicht:', why);
+    thinking = true; applyMic(); setSignal('think', 'Rijmpiet schrijft…'); startThink(); updateTalk();
+    clearTimeout(thinkT); thinkT = setTimeout(() => { thinking = false; stopThink(); onMode(agentMode); }, 9000);
+  }
   function noiseWatch() {
     if (!conv || phase !== 'call') return;
-    if (holdMode || agentMode === 'speaking' || thinking) { noisyMs = 0; return; }
+    if (holdMode || agentMode === 'speaking' || thinking) { noisyMs = 0; spStart = 0; spPeak = 0; spLow = 0; return; }
     let i = 0; try { i = conv.getInputVolume() || 0; } catch {}
+    const now = performance.now();
+    if (!spStart && i > 0.12) { spStart = now; spPeak = i; spLow = 0; }
+    if (spStart) {
+      spPeak = Math.max(spPeak, i);
+      const cap = /zing|sinterklaasje|woord|rijm af|examen|op één been/i.test(lastAgent) ? 10000 : 5000;
+      if (i < Math.max(0.06, spPeak * 0.35)) { spLow = spLow || now; } else spLow = 0;
+      if (now - spStart > cap) return closeTurn('max ' + cap / 1000 + ' s (' + lastAgent.slice(0, 30) + ')');
+      if (spLow && now - spLow > 1200 && now - spStart > 700) return closeTurn('stem weg');
+    }
     noisyMs = i > 0.2 ? noisyMs + 250 : Math.max(0, noisyMs - 400);
     if (noisyMs > 12000) { noisyMs = 0; setHold(true, 'herrie'); }
   }
